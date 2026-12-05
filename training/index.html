@@ -160,7 +160,7 @@ const PLANS = {
   L: {label:"Beine", full:"Beine", ex:[
     {n:"Hip Thrust", s:3, r:[8,10]},
     {n:"Beinpresse", s:3, r:[8,10]},
-    {n:"Beinstrecker", s:2, r:[12,15]},
+    {n:"Beinstrecker", s:3, r:[12,15]},
     {n:"Waden", s:3, r:[12,15]},
     {n:"Beinbeuger", s:3, r:[10,12]}
   ]}
@@ -191,11 +191,19 @@ function blankDraft(p){
 function saveDraft(){ LS.set("tl_draft_"+plan, draft); }
 
 function sortedSessions(){ return sessions.slice().sort((a,b) => (b.ts||0)-(a.ts||0)); }
+const SEED = { // Startwerte aus der alten Gym App, gelten nur solange noch kein eigener Eintrag existiert
+  "Hip Thrust":[[30,10],[40,8],[40,7]],
+  "Beinpresse":[[120,10],[120,8],[110,6]],
+  "Beinstrecker":[[65,12],[70,9],[60,8]],
+  "Waden":[[105,13],[105,11],[105,11]],
+  "Beinbeuger":[[15,11],[15,9],[10,7]]
+};
 function lastFor(name){
   for(const s of sortedSessions()){
     const e = (s.exercises||[]).find(x => x.name === name);
     if(e && e.sets && e.sets.length) return {date:s.date, sets:e.sets};
   }
+  if(SEED[name]) return {date:null, sets:SEED[name].map(a => ({kg:a[0], reps:a[1]}))};
   return null;
 }
 
@@ -221,7 +229,7 @@ function renderLog(){
     let tags = "";
     if(e.ss) tags += `<span class="tag ss">${esc(e.ss)}</span>`;
     if(last && last.sets.length >= e.s && last.sets.every(s => (s.reps||0) >= e.r[1])) tags += `<span class="tag up">↑ Gewicht steigern</span>`;
-    const lastTxt = last ? `Letztes Mal (${esc(fmtDate(last.date))}): <b>${last.sets.map(s => esc(fmtNum(s.kg)||"–")+" × "+esc(s.reps??"–")).join(" · ")}</b>` : "Noch keine Werte gespeichert";
+    const lastTxt = last ? `Letztes Mal (${last.date ? esc(fmtDate(last.date)) : "alte App"}): <b>${last.sets.map(s => esc(fmtNum(s.kg)||"–")+" × "+esc(s.reps??"–")).join(" · ")}</b>` : "Noch keine Werte gespeichert";
     card.innerHTML = `<div class="ex-head"><div class="ex-name">${esc(e.n)}</div><div class="target">${e.s} × ${e.r[0]}–${e.r[1]}</div></div>`
       + (tags ? `<div class="tags">${tags}</div>` : "")
       + `<div class="last">${lastTxt}</div><div class="sets"></div>`
