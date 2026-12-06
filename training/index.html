@@ -47,6 +47,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tag{font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--sunk);color:var(--muted)}
 .tag.up{background:var(--good-bg);color:var(--good)}
+.tag.down{background:var(--warn-bg);color:var(--warn)}
 .tag.ss{background:var(--warn-bg);color:var(--warn)}
 .last{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .last b{color:var(--fg);font-weight:600}
@@ -231,6 +232,22 @@ function lastFor(name){
   return best;
 }
 
+function recentFor(name){ // letztes Training (für Hoch/Runter-Hinweis), sonst Startwerte
+  for(const s of sortedSessions()){
+    const e = (s.exercises||[]).find(x => x.name === name);
+    if(e && e.sets && e.sets.length) return e.sets;
+  }
+  return SEED[name] ? SEED[name].map(a => ({kg:a[0], reps:a[1]})) : null;
+}
+function advice(e){
+  const r = recentFor(e.n); if(!r) return "";
+  const reps = r.map(s => +s.reps || 0);
+  if(r.length >= e.s && reps.every(x => x >= e.r[1])) return `<span class="tag up">↑ Gewicht steigern</span>`;
+  const low = reps.filter(x => x < e.r[0]).length;
+  if(reps[0] < e.r[0] && low >= 2) return `<span class="tag down">↓ Gewicht senken</span>`;
+  return "";
+}
+
 $("today").textContent = new Date().toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"});
 
 function renderPlans(){
@@ -252,7 +269,7 @@ function renderLog(){
     const card = document.createElement("article"); card.className = "ex";
     let tags = "";
     if(e.ss) tags += `<span class="tag ss">${esc(e.ss)}</span>`;
-    if(last && last.sets.length >= e.s && last.sets.every(s => (s.reps||0) >= e.r[1])) tags += `<span class="tag up">↑ Gewicht steigern</span>`;
+    tags += advice(e);
     const lastTxt = last ? `Bestwert (${last.date ? esc(fmtDate(last.date)) : "alte App"}): <b>${last.sets.map(s => esc(fmtNum(s.kg)||"–")+" × "+esc(s.reps??"–")).join(" · ")}</b>` : "Noch keine Werte gespeichert";
     card.innerHTML = `<div class="ex-head"><div class="ex-name">${esc(e.n)}</div><div class="target">${e.s} × ${e.r[0]}–${e.r[1]}</div></div>`
       + (tags ? `<div class="tags">${tags}</div>` : "")
